@@ -1,0 +1,27 @@
+.env
+# Compiled ARM templates (if generated locally via `az bicep build` or `bicep build`)
+# Note: Remove this section if you intentionally commit compiled JSON alongside Bicep
+*.json
+!azuredeploy.parameters.json
+!*.parameters.json
+!bicepconfig.json
+!.vscode/*.json
+!.devcontainer/*.json
+
+# Local/sensitive parameter files (keep templates, ignore local overrides)
+*.parameters.local.json
+*.local.bicepparam
+
+# Bicep cache / module restore artifacts (if applicable)
+.bicep/
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# OS-specific files
+.DS_Store
+Thumbs.db

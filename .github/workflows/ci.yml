@@ -1,0 +1,58 @@
+name: Bicep CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  bicep-ci-static:
+    name: Bicep CI (Static Checks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Check Bicep formatting
+        working-directory: labs
+        run: |
+          find . \( -name '*.bicep' -o -name '*.bicepparam' \) -print0 |
+          xargs -0 -r -n1 az bicep format --file
+          git diff --exit-code
+      - name: Lint Bicep
+        working-directory: labs
+        run: |
+          status=0
+          lint_out=$(find . -name '*.bicep'  -print0 |
+          xargs -0 -r -n1 az bicep lint --file 2>&1) || status=$?
+          echo "$lint_out"
+          if [ "$status" -ne 0 ] || echo "$lint_out" | grep -qE ' : (Warning|Error) '; then 
+            exit 1
+          fi
+          find . -name '*.bicepparam' -print0 |
+          xargs -0 -r -I{} sh -c 'az bicep build-params --file "$1" --stdout > /dev/null' _ {}
+
+  bicep-ci-plans:
+    needs: bicep-ci-static
+    name: Bicep CI (Plans)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Azure login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Bicep plan
+        working-directory: labs/lab-04-vnet
+        run: |
+          az deployment sub what-if \
+          --location australiaeast \
+          --parameters main.bicepparam
